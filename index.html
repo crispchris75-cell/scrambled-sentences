@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice of Teens - Interactive Study App</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Gowun Dodum & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#fff0f5',
+                            100: '#ffe4ee',
+                            200: '#fecddf',
+                            300: '#fba7c6',
+                            400: '#f773a2',
+                            500: '#ee3f7e',
+                            600: '#db2763',
+                            700: '#b8194b',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Gowun Dodum', 'Outfit', 'sans-serif'],
+                        en: ['Outfit', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #fdf2f8;
+            background-image: radial-gradient(#fbcfe8 1.5px, transparent 1.5px);
+            background-size: 20px 20px;
+            font-family: 'Gowun Dodum', sans-serif;
+            color: #374151;
+            user-select: none;
+        }
+
+        .cat-bounce {
+            animation: bounceSlow 3s infinite ease-in-out;
+        }
+
+        @keyframes bounceSlow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .chunk-pill {
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 3px 0 0 rgba(219, 39, 99, 0.2);
+        }
+
+        .chunk-pill:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 0 0 rgba(219, 39, 99, 0.3);
+        }
+
+        .chunk-pill:active {
+            transform: translateY(1px);
+            box-shadow: 0 1px 0 0 rgba(219, 39, 99, 0.3);
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(8px);
+        }
+
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+
+        .transform-style-3d {
+            transform-style: preserve-3d;
+        }
+
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+
+        /* Speech Bubble Tail */
+        .speech-bubble::before {
+            content: '';
+            position: absolute;
+            left: -10px;
+            top: 20px;
+            width: 0;
+            height: 0;
+            border-top: 8px solid transparent;
+            border-bottom: 8px solid transparent;
+            border-right: 10px solid #fff0f5;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-2 sm:p-4 lg:p-6 flex flex-col items-center justify-center">
+
+    <div class="w-full max-w-5xl bg-white rounded-3xl shadow-xl border-4 border-pink-100 overflow-hidden flex flex-col min-h-[85vh]">
+        
+        <!-- Header Bar -->
+        <header class="bg-white border-b-2 border-pink-100 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-pink-200 rounded-2xl flex items-center justify-center text-2xl shadow-inner cat-bounce border-2 border-pink-300">
+                    🐱
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-bold text-xl sm:text-2xl text-pink-600 tracking-tight font-en">Voice of Teens</h1>
+                        <span class="text-xs bg-pink-100 text-pink-700 px-2 py-0.5 rounded-full font-bold">백일해 편</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-pink-400 font-medium">응원냥이와 함께 완성해냥! ♥</p>
+                </div>
+            </div>
+
+            <!-- Top Navigation Tabs -->
+            <nav class="flex items-center gap-1 sm:gap-2 bg-pink-50 p-1.5 rounded-2xl border border-pink-100">
+                <button id="tab-quiz" onclick="switchTab('quiz')" class="px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-pink-500 text-white shadow-sm">
+                    <span>🧩</span> 어순 배열 퀴즈
+                </button>
+                <button id="tab-read" onclick="switchTab('read')" class="px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-gray-600 hover:text-pink-600 hover:bg-pink-100">
+                    <span>📖</span> 본문 전체 읽기
+                </button>
+                <button id="tab-vocab" onclick="switchTab('vocab')" class="px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-gray-600 hover:text-pink-600 hover:bg-pink-100">
+                    <span>🐾</span> 핵심 단어장
+                </button>
+            </nav>
+
+            <!-- Status Controls & Badges -->
+            <div class="flex items-center gap-2">
+                <button id="btn-sound" onclick="toggleAudio()" class="w-9 h-9 bg-pink-100 hover:bg-pink-200 text-pink-600 rounded-full flex items-center justify-center transition">
+                    <i class="fa-solid fa-volume-high text-sm"></i>
+                </button>
+                <div class="bg-amber-50 border border-amber-200 px-3 py-1 rounded-full text-xs font-bold text-amber-700 flex items-center gap-1">
+                    <span>🔥</span> <span id="streak-count">0</span> 연속!
+                </div>
+                <div class="bg-pink-50 border border-pink-200 px-3 py-1 rounded-full text-xs font-bold text-pink-600 flex items-center gap-1">
+                    <span>⭐</span> <span id="score-count">0</span>점
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 p-3 sm:p-6 bg-pink-50/40 overflow-y-auto">
+
+            <!-- ================= MODE 1: 어순 배열 퀴즈 (QUIZ MODE) ================= -->
+            <section id="view-quiz" class="space-y-4 max-w-4xl mx-auto">
+                <!-- Mascot & Question Info Card -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-pink-100 shadow-sm">
+                    <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="bg-pink-100 text-pink-600 text-xs font-bold px-3 py-1 rounded-full">PARAGRAPH 1</span>
+                            <span class="text-xs font-bold text-gray-400">Question <span id="quiz-num">1</span> / <span id="quiz-total">7</span></span>
+                        </div>
+                        
+                        <div class="flex items-center gap-3">
+                            <button onclick="playCurrentQuizSentenceTTS()" class="bg-pink-100 hover:bg-pink-200 text-pink-700 text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition">
+                                <i class="fa-solid fa-volume-high"></i> 발음 듣기
+                            </button>
+                            <div class="text-xs text-gray-400 font-bold flex items-center gap-1">
+                                달성률 <span id="progress-percent" class="text-pink-600">0%</span>
+                                <div class="w-16 h-2 bg-gray-200 rounded-full overflow-hidden ml-1">
+                                    <div id="progress-bar" class="h-full bg-pink-500 transition-all duration-300" style="width: 0%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cat Mascot Bubble Section -->
+                    <div class="flex items-start gap-3 bg-pink-50/80 p-3 sm:p-4 rounded-2xl border border-pink-100">
+                        <div class="relative flex-shrink-0">
+                            <div class="w-14 h-14 sm:w-16 sm:h-16 bg-gradient-to-tr from-amber-200 to-pink-200 rounded-2xl flex items-center justify-center text-3xl shadow-sm border-2 border-white">
+                                😺
+                            </div>
+                            <span class="absolute -bottom-1 -right-1 text-[10px] bg-pink-600 text-white font-bold px-1.5 py-0.2 rounded-full">응원냥이</span>
+                        </div>
+                        <div class="relative bg-white p-3 rounded-2xl border border-pink-200 flex-1 speech-bubble">
+                            <p id="cat-speech" class="text-xs sm:text-sm font-bold text-pink-600 mb-1">
+                                💬 야옹! 문장을 올바른 의미 조각 순서대로 배열해봐냥! 🐾
+                            </p>
+                            <p id="quiz-korean" class="text-sm sm:text-base font-bold text-gray-800 leading-snug">
+                                <!-- Target Korean Sentence -->
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Answer Drop Zone -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border-2 border-dashed border-pink-300 shadow-sm min-h-[130px] flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold text-pink-600 flex items-center gap-1">
+                                🐾 조합할 위치 <span class="text-gray-400 font-normal">(의미 조각을 여기에 배치하세요)</span>
+                            </span>
+                            <button onclick="resetQuizAnswer()" class="text-xs text-gray-400 hover:text-pink-600 flex items-center gap-1 font-bold">
+                                <i class="fa-solid fa-rotate-right"></i> 초기화
+                            </button>
+                        </div>
+                        
+                        <!-- Placed Chunks Container -->
+                        <div id="placed-chunks" class="flex flex-wrap gap-2 min-h-[50px] items-center p-2 rounded-xl bg-pink-50/30">
+                            <span id="empty-placeholder" class="text-xs text-pink-300 italic">아래에서 조각을 클릭하거나 터치하여 넣어주세요.</span>
+                        </div>
+                    </div>
+
+                    <!-- Feedback / Action Row -->
+                    <div class="mt-4 flex items-center justify-between">
+                        <div id="quiz-feedback-msg" class="text-xs font-bold text-pink-500 flex items-center gap-1">
+                            <!-- Feedback status text -->
+                        </div>
+                        <button id="btn-submit-answer" onclick="checkQuizAnswer()" disabled class="px-6 py-2.5 rounded-xl font-bold text-sm bg-gray-200 text-gray-400 cursor-not-allowed transition shadow">
+                            정답 확인!
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Available Scrambled Chunks Pool -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-pink-100 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold text-pink-600 flex items-center gap-1">
+                            🧩 제시된 의미 단위 조각 <span class="text-pink-400 font-normal">(클릭하면 올라갑니다)</span>
+                        </span>
+                        <span class="text-[11px] text-gray-400">터치/클릭하여 순서대로 넣으세요</span>
+                    </div>
+
+                    <!-- Pool Container -->
+                    <div id="chunk-pool" class="flex flex-wrap gap-2 sm:gap-3 p-2">
+                        <!-- Dynamic Chunk Buttons generated here -->
+                    </div>
+                </div>
+
+                <!-- Next Question Bar (hidden initially) -->
+                <div id="quiz-next-bar" class="hidden bg-emerald-50 border border-emerald-200 p-4 rounded-2xl flex items-center justify-between">
+                    <div class="flex items-center gap-2 text-emerald-700 font-bold text-sm">
+                        <i class="fa-solid fa-circle-check text-xl text-emerald-500"></i>
+                        <span>완벽하다냥! 정답을 맞췄어! (+10점)</span>
+                    </div>
+                    <button onclick="nextQuizQuestion()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-6 py-2 rounded-xl text-sm transition shadow">
+                        다음 문제로 <i class="fa-solid fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+            </section>
+
+            <!-- ================= MODE 2: 본문 전체 읽기 (FULL TEXT READER MODE) ================= -->
+            <section id="view-read" class="hidden space-y-4 max-w-4xl mx-auto">
+                <div class="bg-white rounded-2xl p-4 sm:p-6 border border-pink-100 shadow-sm">
+                    
+                    <!-- Controls Bar -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-pink-100">
+                        <div>
+                            <h2 class="text-lg font-bold text-pink-600 flex items-center gap-2">
+                                📖 백일해 본문 전체 읽기 (Pertussis Textbook Passage)
+                            </h2>
+                            <p class="text-xs text-gray-400">문장을 클릭하면 해당 문장의 발음을 바로 들을 수 있습니다.</p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button id="btn-read-all" onclick="toggleReadAllTTS()" class="bg-pink-500 hover:bg-pink-600 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-2 shadow transition">
+                                <i id="icon-read-all" class="fa-solid fa-play"></i>
+                                <span id="text-read-all">전체 음성 재생</span>
+                            </button>
+
+                            <button onclick="toggleAllTranslations()" class="bg-pink-100 hover:bg-pink-200 text-pink-700 text-xs font-bold px-3 py-2 rounded-xl transition">
+                                <i class="fa-solid fa-language"></i> 해석 전체 보기/숨기기
+                            </button>
+
+                            <div class="flex items-center gap-1 bg-pink-50 px-2 py-1 rounded-xl text-xs font-bold text-pink-600 border border-pink-100">
+                                <span>속도:</span>
+                                <select id="select-speech-rate" class="bg-transparent focus:outline-none cursor-pointer">
+                                    <option value="0.8">0.8x (느림)</option>
+                                    <option value="1.0" selected>1.0x (보통)</option>
+                                    <option value="1.2">1.2x (빠름)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Textbook Paragraph Container -->
+                    <div id="full-text-sentences" class="space-y-4">
+                        <!-- Sentences will be rendered dynamically -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= MODE 3: 핵심 단어장 (VOCABULARY STUDY MODE) ================= -->
+            <section id="view-vocab" class="hidden space-y-4 max-w-4xl mx-auto">
+                <div class="bg-white rounded-2xl p-4 sm:p-6 border border-pink-100 shadow-sm">
+                    <div class="flex items-center justify-between mb-6 flex-wrap gap-2">
+                        <div>
+                            <h2 class="text-lg font-bold text-pink-600 flex items-center gap-2">
+                                🐾 백일해 관련 핵심 어휘
+                            </h2>
+                            <p class="text-xs text-gray-400">카드를 클릭하면 한국어 뜻이 뒤집어집니다.</p>
+                        </div>
+                        <div class="text-xs bg-pink-100 text-pink-700 px-3 py-1 rounded-full font-bold">
+                            총 <span id="vocab-count">15</span>개 단어
+                        </div>
+                    </div>
+
+                    <!-- Flashcards Grid -->
+                    <div id="vocab-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                        <!-- Dynamic Vocab Cards -->
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-white border-t border-pink-100 px-4 py-3 text-center text-xs text-pink-400 font-medium">
+            Voice of Teens Interactive Learning Platform &bull; 교과서 자기주도 학습 앱
+        </footer>
+    </div>
+
+    <script>
+        /* ================= DATA STRUCTURES ================= */
+        // Passage dataset split into chunks, translation, and sentence structure
+        const passageData = [
+            {
+                id: 1,
+                english: "Pertussis is a bacterial disease characterized by serious coughing, breathing difficulties, and the high-pitched “whooping” sound that people with the disease make as they try to breathe in.",
+                korean: "백일해는 심한 기침, 호흡 곤란, 그리고 이 병을 앓는 사람들이 숨을 들이쉬려고 할 때 내는 고음의 '훕' 소리를 특징으로 하는 세균성 질환입니다.",
+                chunks: [
+                    "Pertussis is",
+                    "a bacterial disease",
+                    "characterized by serious coughing,",
+                    "breathing difficulties,",
+                    "and the high-pitched “whooping” sound",
+                    "that people with the disease make",
+                    "as they try to breathe in."
+                ]
+            },
+            {
+                id: 2,
+                english: "Because of this distinct sound, people started to call the disease “whooping cough.”",
+                korean: "이러한 독특한 소리 때문에 사람들은 이 병을 '백일해(whooping cough)'라고 부르기 시작했습니다.",
+                chunks: [
+                    "Because of this distinct sound,",
+                    "people started to call",
+                    "the disease",
+                    "“whooping cough.”"
+                ]
+            },
+            {
+                id: 3,
+                english: "For a long time, this terrible illness was one of the greatest terrors of families with young children, because babies who contracted it had a high chance of dying.",
+                korean: "오랫동안 이 무서운 질병은 어린 자녀가 있는 가족들에게 가장 큰 공포 중 하나였는데, 이 병에 걸린 아기들의 사망 확률이 높았기 때문입니다.",
+                chunks: [
+                    "For a long time,",
+                    "this terrible illness",
+                    "was one of the greatest terrors",
+                    "of families with young children,",
+                    "because babies who contracted it",
+                    "had a high chance of dying."
+                ]
+            },
+            {
+                id: 4,
+                english: "In the 1930s, an average of 6,000 people died of whooping cough in the United States each year.",
+                korean: "1930년대에는 미국에서 매년 평균 6,000명이 백일해로 사망했습니다.",
+                chunks: [
+                    "In the 1930s,",
+                    "an average of 6,000 people",
+                    "died of whooping cough",
+                    "in the United States each year."
+                ]
+            },
+            {
+                id: 5,
+                english: "Ninety-five percent of them were children under five years of age.",
+                korean: "그들 중 95%는 5세 미만의 어린이였습니다.",
+                chunks: [
+                    "Ninety-five percent of them",
+                    "were children",
+                    "under five years of age."
+                ]
+            },
+            {
+                id: 6,
+                english: "The cause of the disease had been identified in 1906, but the vaccines that had been developed were ineffective.",
+                korean: "그 질병의 원인은 1906년에 밝혀졌지만, 개발되었던 백신들은 효과가 없었습니다.",
+                chunks: [
+                    "The cause of the disease",
+                    "had been identified in 1906,",
+                    "but the vaccines that had been developed",
+                    "were ineffective."
+                ]
+            },
+            {
+                id: 7,
+                english: "Scientists and researchers worked for more than 20 years to produce an effective one, but their efforts were fruitless — until Kendrick and Eldering came along.",
+                korean: "과학자들과 연구원들은 효과적인 백신을 만들기 위해 20년 이상 노력했지만, 켄드릭과 엘더링이 나타날 때까지 그들의 노력은 결실을 맺지 못했습니다.",
+                chunks: [
+                    "Scientists and researchers worked",
+                    "for more than 20 years",
+                    "to produce an effective one,",
+                    "but their efforts were fruitless —",
+                    "until Kendrick and Eldering came along."
+                ]
+            }
+        ];
+
+        // Vocabulary dataset (Updated with requested words)
+        const vocabData = [
+            { word: "Pertussis", pos: "n.", meaning: "백일해 (세균성 호흡기 질환)", example: "Pertussis is also called whooping cough." },
+            { word: "bacterial", pos: "adj.", meaning: "세균의, 박테리아의", example: "Pertussis is a bacterial disease." },
+            { word: "characterized by", pos: "phr.", meaning: "~을 특징으로 하는", example: "The disease is characterized by severe coughing." },
+            { word: "high-pitched", pos: "adj.", meaning: "고음의, 높은 소리의", example: "It produces a high-pitched whooping sound." },
+            { word: "difficulty", pos: "n.", meaning: "곤란, 어려움", example: "Patients often have breathing difficulties." },
+            { word: "distinct", pos: "adj.", meaning: "독특한, 뚜렷한", example: "It has a distinct whooping sound." },
+            { word: "contract", pos: "v.", meaning: "(병에) 걸리다; 수축하다", example: "Babies who contracted the illness were at high risk." },
+            { word: "contact", pos: "n./v.", meaning: "접촉, 연락하다", example: "Close contact with infected individuals spreads the virus." },
+            { word: "terror", pos: "n.", meaning: "공포, 대단한 무서움", example: "This disease was a great terror to parents." },
+            { word: "identify", pos: "v.", meaning: "확인하다, 원인을 밝히다", example: "The cause was identified in 1906." },
+            { word: "vaccine", pos: "n.", meaning: "백신, 예방 접종", example: "Early vaccines were ineffective." },
+            { word: "ineffective", pos: "adj.", meaning: "효과가 없는, 무효의", example: "Early vaccines were ineffective." },
+            { word: "researcher", pos: "n.", meaning: "연구원, 조사원", example: "Researchers worked for over twenty years." },
+            { word: "fruitless", pos: "adj.", meaning: "결실이 없는, 보람 없는", example: "Their early efforts were fruitless." },
+            { word: "come along", pos: "phr.", meaning: "나타나다, 등장하다", example: "Their efforts failed until two scientists came along." }
+        ];
+
+        // Cute mascot cat feedback phrases
+        const catSpeechPhrases = {
+            start: ["야옹! 의미 단어 조각을 클릭해서 문장을 완성해봐냥! 🐾", "화이팅이다냥! 순서대로 연결해봐냥!", "응원냥이가 옆에서 지켜보고 있다냥! 😺"],
+            correct: ["야옹! 정답이다냥! 정말 잘했어! 🐾✨", "대단하다냥! 완벽한 영어 어순이야!", "천재냥! 이 기세로 계속 가보자냥! ⭐"],
+            wrong: ["아쉬워냥! 조각 순서를 다시 확인해볼까냥? 🐾", "괜찮다냥! 초기화 버튼을 누르고 다시 해봐냥!", "조금만 더 힘내냥! 다시 도전해볼 수 있어! 😸"],
+            completed: ["축하한다냥! 교과서 모든 문장을 마스터했다냥! 🎉🐾", "우와! 100% 달성이다냥! 훌륭하다냥! 🏆"]
+        };
+
+        /* ================= GLOBAL STATE ================= */
+        let currentQuizIndex = 0;
+        let selectedChunks = [];
+        let availablePoolChunks = [];
+        let score = 0;
+        let streak = 0;
+        let isAudioMuted = false;
+        let isReadingAll = false;
+        let readingSentenceIndex = 0;
+        let showTranslationsInReader = true;
+
+        /* ================= AUDIO SYNTHESIZER (WEB AUDIO API) ================= */
+        function playSound(type) {
+            if (isAudioMuted) return;
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                const now = ctx.currentTime;
+
+                if (type === 'click') {
+                    osc.frequency.setValueAtTime(400, now);
+                    osc.frequency.exponentialRampToValueAtTime(800, now + 0.05);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                    osc.start(now);
+                    osc.stop(now + 0.05);
+                } else if (type === 'correct') {
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.setValueAtTime(180, now + 0.15);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                }
+            } catch (e) {
+                console.warn("AudioContext error", e);
+            }
+        }
+
+        function toggleAudio() {
+            isAudioMuted = !isAudioMuted;
+            const btn = document.getElementById('btn-sound');
+            if (isAudioMuted) {
+                btn.innerHTML = '<i class="fa-solid fa-volume-xmark text-sm"></i>';
+                btn.classList.add('opacity-50');
+            } else {
+                btn.innerHTML = '<i class="fa-solid fa-volume-high text-sm"></i>';
+                btn.classList.remove('opacity-50');
+            }
+        }
+
+        /* ================= TTS (TEXT TO SPEECH) ================= */
+        function speakEnglish(text, onEndCallback = null) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel(); // Stop ongoing speech
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US';
+                
+                const rateSelect = document.getElementById('select-speech-rate');
+                if (rateSelect) {
+                    utterance.rate = parseFloat(rateSelect.value);
+                } else {
+                    utterance.rate = 1.0;
+                }
+
+                if (onEndCallback) {
+                    utterance.onend = onEndCallback;
+                    utterance.onerror = onEndCallback;
+                }
+
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        /* ================= INITIALIZATION & TAB SWITCHING ================= */
+        window.onload = function() {
+            document.getElementById('quiz-total').textContent = passageData.length;
+            initQuizQuestion(0);
+            renderFullTextReader();
+            renderVocabCards();
+        };
+
+        function switchTab(tabName) {
+            playSound('click');
+            // Hide all views
+            document.getElementById('view-quiz').classList.add('hidden');
+            document.getElementById('view-read').classList.add('hidden');
+            document.getElementById('view-vocab').classList.add('hidden');
+
+            // Reset tab button styles
+            ['quiz', 'read', 'vocab'].forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                btn.className = "px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-gray-600 hover:text-pink-600 hover:bg-pink-100";
+            });
+
+            // Activate chosen tab
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.className = "px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-pink-500 text-white shadow-sm";
+
+            // Pause reading TTS if switching away
+            if (tabName !== 'read' && isReadingAll) {
+                stopReadAllTTS();
+            }
+        }
+
+        /* ================= QUIZ LOGIC ================= */
+        function initQuizQuestion(index) {
+            currentQuizIndex = index;
+            const item = passageData[index];
+
+            // Progress calculations
+            document.getElementById('quiz-num').textContent = index + 1;
+            const progress = Math.round(((index) / passageData.length) * 100);
+            document.getElementById('progress-percent').textContent = `${progress}%`;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+
+            // Korean prompt text
+            document.getElementById('quiz-korean').textContent = item.korean;
+
+            // Cat speech default
+            const randomStartMsg = catSpeechPhrases.start[Math.floor(Math.random() * catSpeechPhrases.start.length)];
+            document.getElementById('cat-speech').textContent = randomStartMsg;
+
+            // Reset state
+            selectedChunks = [];
+            
+            // Shuffle chunk pool
+            availablePoolChunks = [...item.chunks].sort(() => Math.random() - 0.5);
+
+            document.getElementById('quiz-next-bar').classList.add('hidden');
+            document.getElementById('quiz-feedback-msg').textContent = "";
+
+            renderChunksUI();
+        }
+
+        function renderChunksUI() {
+            const placedContainer = document.getElementById('placed-chunks');
+            const poolContainer = document.getElementById('chunk-pool');
+            const submitBtn = document.getElementById('btn-submit-answer');
+
+            // Render Placed Chunks
+            placedContainer.innerHTML = '';
+            if (selectedChunks.length === 0) {
+                placedContainer.innerHTML = '<span id="empty-placeholder" class="text-xs text-pink-300 italic">아래에서 조각을 클릭하거나 터치하여 넣어주세요.</span>';
+                submitBtn.disabled = true;
+                submitBtn.className = "px-6 py-2.5 rounded-xl font-bold text-sm bg-gray-200 text-gray-400 cursor-not-allowed transition shadow";
+            } else {
+                selectedChunks.forEach((chunkText, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = "chunk-pill bg-pink-500 hover:bg-pink-600 text-white font-bold text-xs sm:text-sm px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm";
+                    btn.innerHTML = `<span>${chunkText}</span> <i class="fa-solid fa-xmark text-xs opacity-70"></i>`;
+                    btn.onclick = () => removeChunkFromAnswer(idx);
+                    placedContainer.appendChild(btn);
+                });
+
+                // Check if all chunks placed
+                if (availablePoolChunks.length === 0) {
+                    submitBtn.disabled = false;
+                    submitBtn.className = "px-6 py-2.5 rounded-xl font-bold text-sm bg-pink-500 hover:bg-pink-600 text-white cursor-pointer transition shadow-md hover:scale-105 active:scale-95";
+                    document.getElementById('quiz-feedback-msg').textContent = "모든 조각을 넣었다냥! '정답 확인!' 버튼을 눌러줘! 🐾";
+                } else {
+                    submitBtn.disabled = true;
+                    submitBtn.className = "px-6 py-2.5 rounded-xl font-bold text-sm bg-gray-200 text-gray-400 cursor-not-allowed transition shadow";
+                    document.getElementById('quiz-feedback-msg').textContent = "";
+                }
+            }
+
+            // Render Available Pool Chunks
+            poolContainer.innerHTML = '';
+            availablePoolChunks.forEach((chunkText, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "chunk-pill bg-white hover:bg-pink-100 text-pink-600 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-xl border-2 border-pink-200 transition shadow-sm";
+                btn.textContent = chunkText;
+                btn.onclick = () => selectChunkFromPool(idx);
+                poolContainer.appendChild(btn);
+            });
+        }
+
+        function selectChunkFromPool(index) {
+            playSound('click');
+            const chosen = availablePoolChunks.splice(index, 1)[0];
+            selectedChunks.push(chosen);
+            renderChunksUI();
+        }
+
+        function removeChunkFromAnswer(index) {
+            playSound('click');
+            const removed = selectedChunks.splice(index, 1)[0];
+            availablePoolChunks.push(removed);
+            renderChunksUI();
+        }
+
+        function resetQuizAnswer() {
+            playSound('click');
+            const currentItem = passageData[currentQuizIndex];
+            selectedChunks = [];
+            availablePoolChunks = [...currentItem.chunks].sort(() => Math.random() - 0.5);
+            renderChunksUI();
+        }
+
+        function playCurrentQuizSentenceTTS() {
+            playSound('click');
+            const item = passageData[currentQuizIndex];
+            speakEnglish(item.english);
+        }
+
+        function checkQuizAnswer() {
+            const currentItem = passageData[currentQuizIndex];
+            const targetSentence = currentItem.chunks.join(" ");
+            const userSentence = selectedChunks.join(" ");
+
+            if (userSentence === targetSentence) {
+                // Correct!
+                playSound('correct');
+                score += 10;
+                streak += 1;
+                document.getElementById('score-count').textContent = score;
+                document.getElementById('streak-count').textContent = streak;
+
+                const correctCatMsg = catSpeechPhrases.correct[Math.floor(Math.random() * catSpeechPhrases.correct.length)];
+                document.getElementById('cat-speech').textContent = correctCatMsg;
+
+                document.getElementById('quiz-next-bar').classList.remove('hidden');
+                document.getElementById('btn-submit-answer').disabled = true;
+                document.getElementById('btn-submit-answer').className = "px-6 py-2.5 rounded-xl font-bold text-sm bg-emerald-500 text-white transition shadow";
+
+                // Play sentence TTS automatically on correct
+                speakEnglish(currentItem.english);
+            } else {
+                // Incorrect
+                playSound('wrong');
+                streak = 0;
+                document.getElementById('streak-count').textContent = streak;
+
+                const wrongCatMsg = catSpeechPhrases.wrong[Math.floor(Math.random() * catSpeechPhrases.wrong.length)];
+                document.getElementById('cat-speech').textContent = wrongCatMsg;
+
+                document.getElementById('quiz-feedback-msg').textContent = "❌ 순서가 조금 달라냥! 위치를 조정하거나 초기화 후 다시 시도해보자냥!";
+            }
+        }
+
+        function nextQuizQuestion() {
+            playSound('click');
+            if (currentQuizIndex + 1 < passageData.length) {
+                initQuizQuestion(currentQuizIndex + 1);
+            } else {
+                // Completed all questions
+                document.getElementById('progress-percent').textContent = `100%`;
+                document.getElementById('progress-bar').style.width = `100%`;
+                
+                const completedCatMsg = catSpeechPhrases.completed[Math.floor(Math.random() * catSpeechPhrases.completed.length)];
+                document.getElementById('cat-speech').textContent = completedCatMsg;
+
+                document.getElementById('placed-chunks').innerHTML = `
+                    <div class="p-4 text-center w-full">
+                        <span class="text-lg font-bold text-pink-600 block mb-1">🎉 모든 어순 배열 퀴즈를 완료했습니다!</span>
+                        <span class="text-xs text-gray-500 block">최종 점수: ${score}점 | 연속 정답: ${streak}회</span>
+                        <button onclick="initQuizQuestion(0)" class="mt-3 px-4 py-2 bg-pink-500 text-white rounded-xl font-bold text-xs hover:bg-pink-600 transition">
+                            <i class="fa-solid fa-rotate-right"></i> 처음부터 다시 풀기
+                        </button>
+                    </div>
+                `;
+                document.getElementById('chunk-pool').innerHTML = '';
+                document.getElementById('quiz-next-bar').classList.add('hidden');
+            }
+        }
+
+        /* ================= FULL TEXT READER LOGIC ================= */
+        function renderFullTextReader() {
+            const container = document.getElementById('full-text-sentences');
+            container.innerHTML = '';
+
+            passageData.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.id = `reader-sentence-${index}`;
+                card.className = "p-4 rounded-2xl border border-pink-100 bg-pink-50/20 hover:bg-pink-50/60 transition cursor-pointer flex flex-col gap-2";
+                
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-full bg-pink-200 text-pink-700 text-xs font-bold flex items-center justify-center flex-shrink-0">
+                                ${index + 1}
+                            </span>
+                            <p class="font-en font-semibold text-base sm:text-lg text-gray-800 leading-relaxed">
+                                ${item.english}
+                            </p>
+                        </div>
+                        <button onclick="event.stopPropagation(); playSingleSentenceTTS(${index})" class="w-8 h-8 rounded-xl bg-pink-100 hover:bg-pink-200 text-pink-600 flex items-center justify-center flex-shrink-0 transition">
+                            <i class="fa-solid fa-volume-high text-xs"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="sentence-translation font-sans text-xs sm:text-sm text-pink-700 bg-white/80 p-2.5 rounded-xl border border-pink-100/80 ml-8">
+                        💡 ${item.korean}
+                    </div>
+
+                    <div class="flex flex-wrap gap-1.5 ml-8 mt-1">
+                        ${item.chunks.map(chunk => `<span class="text-[11px] bg-pink-100/60 text-pink-800 px-2 py-0.5 rounded-md border border-pink-200/50">${chunk}</span>`).join('')}
+                    </div>
+                `;
+
+                card.onclick = () => playSingleSentenceTTS(index);
+                container.appendChild(card);
+            });
+        }
+
+        function playSingleSentenceTTS(index) {
+            playSound('click');
+            highlightSentenceInReader(index);
+            speakEnglish(passageData[index].english, () => {
+                unhighlightSentenceInReader(index);
+            });
+        }
+
+        function highlightSentenceInReader(index) {
+            // Clear highlights
+            passageData.forEach((_, i) => unhighlightSentenceInReader(i));
+
+            const el = document.getElementById(`reader-sentence-${index}`);
+            if (el) {
+                el.classList.remove('bg-pink-50/20', 'border-pink-100');
+                el.classList.add('bg-pink-100', 'border-pink-400', 'ring-2', 'ring-pink-300');
+                el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        function unhighlightSentenceInReader(index) {
+            const el = document.getElementById(`reader-sentence-${index}`);
+            if (el) {
+                el.classList.remove('bg-pink-100', 'border-pink-400', 'ring-2', 'ring-pink-300');
+                el.classList.add('bg-pink-50/20', 'border-pink-100');
+            }
+        }
+
+        function toggleReadAllTTS() {
+            playSound('click');
+            if (isReadingAll) {
+                stopReadAllTTS();
+            } else {
+                startReadAllTTS();
+            }
+        }
+
+        function startReadAllTTS() {
+            isReadingAll = true;
+            readingSentenceIndex = 0;
+            
+            document.getElementById('icon-read-all').className = "fa-solid fa-square";
+            document.getElementById('text-read-all').textContent = "재생 정지";
+            
+            playNextSentenceInSequence();
+        }
+
+        function stopReadAllTTS() {
+            isReadingAll = false;
+            window.speechSynthesis.cancel();
+            
+            document.getElementById('icon-read-all').className = "fa-solid fa-play";
+            document.getElementById('text-read-all').textContent = "전체 음성 재생";
+
+            if (passageData[readingSentenceIndex]) {
+                unhighlightSentenceInReader(readingSentenceIndex);
+            }
+        }
+
+        function playNextSentenceInSequence() {
+            if (!isReadingAll) return;
+
+            if (readingSentenceIndex < passageData.length) {
+                highlightSentenceInReader(readingSentenceIndex);
+                speakEnglish(passageData[readingSentenceIndex].english, () => {
+                    unhighlightSentenceInReader(readingSentenceIndex);
+                    readingSentenceIndex++;
+                    if (isReadingAll) {
+                        setTimeout(playNextSentenceInSequence, 400);
+                    }
+                });
+            } else {
+                stopReadAllTTS();
+            }
+        }
+
+        function toggleAllTranslations() {
+            playSound('click');
+            showTranslationsInReader = !showTranslationsInReader;
+            const translations = document.querySelectorAll('.sentence-translation');
+            translations.forEach(el => {
+                if (showTranslationsInReader) {
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+        }
+
+        /* ================= VOCABULARY FLASHCARDS LOGIC ================= */
+        function renderVocabCards() {
+            const grid = document.getElementById('vocab-grid');
+            grid.innerHTML = '';
+
+            // Update word count display
+            const countEl = document.getElementById('vocab-count');
+            if (countEl) countEl.textContent = vocabData.length;
+
+            vocabData.forEach((v, index) => {
+                const cardWrapper = document.createElement('div');
+                cardWrapper.className = "h-44 perspective-1000 cursor-pointer group";
+                
+                cardWrapper.innerHTML = `
+                    <div id="vocab-card-inner-${index}" onclick="flipVocabCard(${index})" class="relative w-full h-full duration-500 transform-style-3d transition-transform shadow-sm rounded-2xl">
+                        <!-- Front Face -->
+                        <div class="absolute w-full h-full bg-gradient-to-br from-white to-pink-50 border-2 border-pink-200 rounded-2xl p-4 flex flex-col justify-between backface-hidden">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-bold bg-pink-100 text-pink-600 px-2 py-0.5 rounded-md">${v.pos}</span>
+                                <button onclick="event.stopPropagation(); speakEnglish('${v.word}')" class="w-7 h-7 rounded-full bg-pink-100 hover:bg-pink-200 text-pink-600 flex items-center justify-center transition">
+                                    <i class="fa-solid fa-volume-high text-xs"></i>
+                                </button>
+                            </div>
+
+                            <div class="text-center my-auto">
+                                <h3 class="text-lg font-bold font-en text-pink-600 mb-1">${v.word}</h3>
+                                <p class="text-xs text-gray-400">클릭하여 뜻 확인 🔄</p>
+                            </div>
+
+                            <div class="text-[11px] text-gray-400 truncate text-center italic">
+                                "${v.example}"
+                            </div>
+                        </div>
+
+                        <!-- Back Face -->
+                        <div class="absolute w-full h-full bg-pink-500 text-white border-2 border-pink-600 rounded-2xl p-4 flex flex-col justify-between backface-hidden rotate-y-180">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-bold bg-pink-600 text-pink-100 px-2 py-0.5 rounded-md">${v.pos}</span>
+                                <span class="text-xs font-bold opacity-80">${v.word}</span>
+                            </div>
+
+                            <div class="text-center my-auto">
+                                <p class="text-base font-bold mb-1">${v.meaning}</p>
+                            </div>
+
+                            <div class="text-[11px] text-pink-100 text-center italic">
+                                예문: ${v.example}
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                grid.appendChild(cardWrapper);
+            });
+        }
+
+        function flipVocabCard(index) {
+            playSound('click');
+            const inner = document.getElementById(`vocab-card-inner-${index}`);
+            if (inner) {
+                inner.classList.toggle('rotate-y-180');
+            }
+        }
+    </script>
+</body>
+</html>
